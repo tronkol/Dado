@@ -1,0 +1,31 @@
+name: build-macos
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build
+        run: cmake --build build --config Release -- -quiet
+
+      - name: Package
+        run: |
+          mkdir -p out
+          cp -R build/DADO_artefacts/Release/AU/DADO.component out/
+          cp -R build/DADO_artefacts/Release/VST3/DADO.vst3 out/
+          cp -R build/DADO_artefacts/Release/Standalone/DADO.app out/
+          codesign --force --deep -s - out/DADO.component out/DADO.vst3 out/DADO.app
+          cd out && zip -qry ../DADO-macOS.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DADO-macOS
+          path: DADO-macOS.zip
